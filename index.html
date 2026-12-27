@@ -26,6 +26,7 @@
       --primary-hover: #0B5F59;
       --primary-container: #E3F0F3;
       --on-primary-container: #0B5568;
+      --error: #B3261E;
     }
 
     @media (prefers-color-scheme: dark) {
@@ -43,6 +44,7 @@
         --primary-hover: #8FD3E3;
         --primary-container: #1F3A41;
         --on-primary-container: #7CC7D9;
+        --error: #F2B8B5;
       }
     }
 
@@ -50,6 +52,10 @@
     *::before,
     *::after {
       box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
     }
 
     html {
@@ -152,9 +158,21 @@
       height: 26px;
     }
 
+    .download[aria-busy="true"] {
+      cursor: progress;
+    }
+
+    .download[aria-busy="true"]:active {
+      transform: none;
+    }
+
     @media (hover: hover) and (pointer: fine) {
       .download:hover {
         background: var(--primary-hover);
+      }
+
+      .download[aria-busy="true"]:hover {
+        background: var(--primary);
       }
     }
 
@@ -165,6 +183,85 @@
     .download:focus-visible {
       outline: 3px solid var(--primary);
       outline-offset: 2px;
+    }
+
+    .download .spinner {
+      flex: none;
+      width: 22px;
+      height: 22px;
+      border: 3px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: download-spin 800ms linear infinite;
+    }
+
+    @keyframes download-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .download-progress {
+      margin-top: 14px;
+    }
+
+    .progress-track {
+      height: 8px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: var(--surface-variant);
+    }
+
+    .progress-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--primary);
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 120ms linear;
+    }
+
+    .download-status {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 1.125rem;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .download-status:empty {
+      display: none;
+    }
+
+    .download-status[data-tone="error"] {
+      color: var(--error);
+    }
+
+    .download-status[data-tone="success"] {
+      color: var(--text);
+    }
+
+    .download-fallback {
+      margin: 6px 0 0;
+      font-size: 1.125rem;
+      line-height: 1.5;
+    }
+
+    .download-fallback a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--primary);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .download-fallback a:focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+      border-radius: 4px;
     }
 
     .compatibility {
@@ -287,6 +384,14 @@
       .download:active {
         transform: none;
       }
+
+      .progress-fill {
+        transition: none;
+      }
+
+      .download .spinner {
+        animation: none;
+      }
     }
   </style>
 </head>
@@ -310,16 +415,32 @@
           apps live apart from your personal space.
         </p>
         <!-- The signed APK is attached to the latest twospace-download release
-             as twospace.apk, matching callApp's and tvRemote's download pages. -->
-        <a class="download" rel="noopener"
+             as twospace.apk (plain-link fallback). The page also streams a
+             byte-identical copy from this same origin (twospace-<version>.apk,
+             published by tool/publish-release) so it can show real progress,
+             completion and failure states without any third-party requests. -->
+        <a class="download" id="download-button" rel="noopener"
            href="https://github.com/vishwanathghuge97/twospace-download/releases/latest/download/twospace.apk">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
+          <svg id="download-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="currentColor" d="M19 9h-4V3H9v6H5l7 7 7-7ZM5 18v2h14v-2H5Z"></path>
           </svg>
-          <span>Download for Android</span>
+          <span class="spinner" id="download-spinner" hidden aria-hidden="true"></span>
+          <span id="download-label">Download for Android</span>
         </a>
+        <div class="download-progress" id="download-progress" hidden>
+          <div class="progress-track" id="download-bar" role="progressbar"
+               aria-label="Download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-fill" id="download-fill"></div>
+          </div>
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+          <p class="download-status" id="download-status"></p>
+          <p class="download-fallback" id="download-fallback" hidden>
+            <a href="https://github.com/vishwanathghuge97/twospace-download/releases/latest/download/twospace.apk" rel="noopener">Direct download link</a>
+          </p>
+        </div>
         <p class="compatibility">
-          Android 8 or newer, on a phone that supports work profiles. Not for iPhone.
+          <span id="download-meta"></span>Android 8 or newer, on a phone that supports work profiles. Not for iPhone.
         </p>
       </section>
 
@@ -333,8 +454,10 @@
             <div class="step-copy">
               <strong>Download the app</strong>
               <p>
-                Tap Download for Android. If Android asks, allow your browser
-                to install unknown apps. You can turn that off again afterwards.
+                Tap Download for Android. The page shows progress and tells you
+                when twospace.apk is ready; then open it from your downloads. If
+                Android asks, allow your browser to install unknown apps. You
+                can turn that off again afterwards.
               </p>
             </div>
           </li>
@@ -377,5 +500,289 @@
       </aside>
     </main>
   </div>
+  <script>
+    (() => {
+      'use strict';
+
+      const APK_FILENAME = 'twospace.apk';
+      const STALL_TIMEOUT_MS = 20000;
+      const MANIFEST_TIMEOUT_MS = 8000;
+
+      const button = document.getElementById('download-button');
+      const label = document.getElementById('download-label');
+      const icon = document.getElementById('download-icon');
+      const spinner = document.getElementById('download-spinner');
+      const progressBox = document.getElementById('download-progress');
+      const progressBar = document.getElementById('download-bar');
+      const progressFill = document.getElementById('download-fill');
+      const statusEl = document.getElementById('download-status');
+      const fallbackEl = document.getElementById('download-fallback');
+      const metaEl = document.getElementById('download-meta');
+
+      const canStream = typeof window.fetch === 'function' &&
+        typeof window.AbortController === 'function' &&
+        typeof window.Blob === 'function' &&
+        typeof window.Uint8Array === 'function' &&
+        typeof window.URL === 'object' &&
+        typeof window.URL.createObjectURL === 'function';
+
+      if (!canStream || !button || !label || !progressBox || !progressBar ||
+          !progressFill || !statusEl || !fallbackEl) {
+        return;
+      }
+
+      const STATE = {
+        IDLE: 'idle',
+        DOWNLOADING: 'downloading',
+        SUCCESS: 'success',
+        ERROR: 'error'
+      };
+
+      let state = STATE.IDLE;
+      let manifest = null;
+      let manifestRequest = null;
+
+      function formatMB(bytes) {
+        return (bytes / 1048576).toFixed(1) + ' MB';
+      }
+
+      function parseManifest(raw) {
+        try {
+          if (!raw || typeof raw.payload !== 'string') return null;
+          const payload = JSON.parse(raw.payload);
+          if (!payload || typeof payload !== 'object') return null;
+          if (typeof payload.versionName !== 'string' ||
+              !/^[0-9A-Za-z._-]+$/.test(payload.versionName)) return null;
+          if (!Number.isInteger(payload.versionCode) || payload.versionCode <= 0) return null;
+          if (typeof payload.sha256 !== 'string' ||
+              !/^[0-9a-fA-F]{64}$/.test(payload.sha256)) return null;
+          if (!Number.isInteger(payload.sizeBytes) || payload.sizeBytes <= 0) return null;
+          return {
+            versionName: payload.versionName,
+            versionCode: payload.versionCode,
+            sha256: payload.sha256.toLowerCase(),
+            sizeBytes: payload.sizeBytes
+          };
+        } catch (error) {
+          return null;
+        }
+      }
+
+      function fetchManifest() {
+        if (manifestRequest) return manifestRequest;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), MANIFEST_TIMEOUT_MS);
+        manifestRequest = fetch('latest.json?t=' + Date.now(), {
+          cache: 'no-store',
+          signal: controller.signal
+        })
+          .then((response) => (response.ok ? response.json() : null))
+          .then((raw) => {
+            const parsed = parseManifest(raw);
+            if (parsed) manifest = parsed;
+            return parsed;
+          })
+          .catch(() => null)
+          .finally(() => {
+            clearTimeout(timer);
+            manifestRequest = null;
+          });
+        return manifestRequest;
+      }
+
+      function renderMeta() {
+        if (!metaEl || !manifest) return;
+        metaEl.textContent = 'Version ' + manifest.versionName + ' \u00B7 ' +
+          formatMB(manifest.sizeBytes) + ' \u00B7 ';
+      }
+
+      function setStatus(text, tone) {
+        statusEl.textContent = text || '';
+        if (tone) {
+          statusEl.setAttribute('data-tone', tone);
+        } else {
+          statusEl.removeAttribute('data-tone');
+        }
+      }
+
+      function setProgress(shown, fraction) {
+        progressBox.hidden = !shown;
+        if (!shown) {
+          progressFill.style.transform = 'scaleX(0)';
+          progressBar.setAttribute('aria-valuenow', '0');
+          return;
+        }
+        const clamped = Math.max(0, Math.min(1, Number.isFinite(fraction) ? fraction : 0));
+        progressFill.style.transform = 'scaleX(' + clamped + ')';
+        progressBar.setAttribute('aria-valuenow', String(Math.round(clamped * 100)));
+      }
+
+      function setButton(nextState, text) {
+        state = nextState;
+        label.textContent = text;
+        const busy = nextState === STATE.DOWNLOADING;
+        if (busy) {
+          button.setAttribute('aria-busy', 'true');
+          button.setAttribute('aria-disabled', 'true');
+        } else {
+          button.removeAttribute('aria-busy');
+          button.removeAttribute('aria-disabled');
+        }
+        if (icon && spinner) {
+          icon.hidden = busy;
+          spinner.hidden = !busy;
+        }
+        if (nextState === STATE.DOWNLOADING || nextState === STATE.IDLE) {
+          fallbackEl.hidden = true;
+        }
+      }
+
+      function fail(message) {
+        setButton(STATE.ERROR, 'Try again');
+        setProgress(false, 0);
+        setStatus(message, 'error');
+        fallbackEl.hidden = false;
+      }
+
+      function succeed(byteCount) {
+        setButton(STATE.SUCCESS, 'Download again');
+        setProgress(false, 0);
+        setStatus(
+          'Downloaded ' + APK_FILENAME + ' (' + formatMB(byteCount) +
+          '). Open it from your notification shade or Files \u2192 Downloads to install.',
+          'success'
+        );
+        fallbackEl.hidden = true;
+      }
+
+      function saveFile(bytes) {
+        const blob = new Blob([bytes], { type: 'application/vnd.android.package-archive' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = APK_FILENAME;
+        link.rel = 'noopener';
+        link.hidden = true;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }
+
+      function sha256Hex(bytes) {
+        if (!window.crypto || !window.crypto.subtle ||
+            typeof window.crypto.subtle.digest !== 'function') {
+          return Promise.resolve(null);
+        }
+        return window.crypto.subtle.digest('SHA-256', bytes).then((digest) => {
+          return Array.from(new Uint8Array(digest))
+            .map((value) => value.toString(16).padStart(2, '0'))
+            .join('');
+        });
+      }
+
+      async function startDownload() {
+        if (state === STATE.DOWNLOADING) return;
+        if (navigator.onLine === false) {
+          fail("You're offline. Connect to the internet, then tap Try again.");
+          return;
+        }
+
+        setButton(STATE.DOWNLOADING, 'Downloading\u2026');
+        setProgress(true, 0);
+        setStatus('Starting download\u2026');
+
+        const info = (await fetchManifest()) || manifest;
+        if (!info) {
+          fail("Couldn't load download details. Use the direct download link below or tap Try again.");
+          return;
+        }
+        renderMeta();
+        setStatus('0.0 MB of ' + formatMB(info.sizeBytes));
+
+        const controller = new AbortController();
+        let stallTimer = 0;
+        const armStall = () => {
+          clearTimeout(stallTimer);
+          stallTimer = setTimeout(() => controller.abort(), STALL_TIMEOUT_MS);
+        };
+        armStall();
+
+        try {
+          const response = await fetch(
+            'twospace-' + encodeURIComponent(info.versionName) + '.apk',
+            { signal: controller.signal });
+          if (!response.ok) throw new Error('bad-status');
+          if (!response.body || typeof response.body.getReader !== 'function') {
+            throw new Error('no-stream');
+          }
+
+          const reader = response.body.getReader();
+          const chunks = [];
+          let received = 0;
+          for (;;) {
+            const step = await reader.read();
+            if (step.done) break;
+            const chunk = step.value;
+            if (!chunk || chunk.length === 0) continue;
+            armStall();
+            chunks.push(chunk);
+            received += chunk.length;
+            const fraction = Math.min(1, received / info.sizeBytes);
+            label.textContent = 'Downloading\u2026 ' + Math.round(fraction * 100) + '%';
+            setProgress(true, fraction);
+            setStatus(formatMB(received) + ' of ' + formatMB(info.sizeBytes));
+          }
+          clearTimeout(stallTimer);
+
+          if (received === 0) throw new Error('empty');
+          if (received !== info.sizeBytes) throw new Error('incomplete');
+
+          const bytes = new Uint8Array(received);
+          let offset = 0;
+          for (const chunk of chunks) {
+            bytes.set(chunk, offset);
+            offset += chunk.length;
+          }
+
+          const digest = await sha256Hex(bytes);
+          if (digest !== null && digest !== info.sha256) {
+            throw new Error('checksum');
+          }
+
+          saveFile(bytes);
+          succeed(received);
+        } catch (error) {
+          clearTimeout(stallTimer);
+          const name = error && error.name;
+          const message = error && error.message;
+          if (name === 'AbortError') {
+            fail('Download stalled. Check your connection, then tap Try again.');
+          } else if (message === 'empty' || message === 'incomplete') {
+            fail('Download stopped early. Tap Try again.');
+          } else if (message === 'checksum') {
+            fail('Download was damaged. Tap Try again.');
+          } else if (message === 'bad-status') {
+            fail('Download server returned an error. Use the direct download link below or tap Try again.');
+          } else {
+            fail('Download failed. Check your connection, then tap Try again.');
+          }
+        }
+      }
+
+      button.addEventListener('click', (event) => {
+        if (event.defaultPrevented) return;
+        if (event.button !== 0 || event.metaKey || event.ctrlKey ||
+            event.shiftKey || event.altKey) {
+          return;
+        }
+        event.preventDefault();
+        if (state === STATE.DOWNLOADING) return;
+        startDownload();
+      });
+
+      fetchManifest().then(renderMeta);
+    })();
+  </script>
 </body>
 </html>
