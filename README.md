@@ -45,6 +45,9 @@ are not TwoSpace bugs: installing an APK from a browser/Files goes to Personal
 Second space** in the app; ColorOS/OPPO's installer "Check result: Outdated app
 version" warning is the phone's own scan prompt; and Google accounts are
 separate per Android user, so they must be added/signed in inside Second space.
+A fourth entry explains the post-update prompt to turn off install access
+(TwoSpace only needs it while updating; Settings → About keeps a reminder row
+while it is on).
 
 Each release adds one ~2 MB file to the Pages repo (GitHub Pages soft limit is
 1 GB, roughly 400 releases). Old `twospace-<version>.apk` files stay so cached
