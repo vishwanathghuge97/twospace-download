@@ -370,6 +370,39 @@
       font-weight: 600;
     }
 
+    .faq {
+      display: grid;
+      gap: 12px;
+    }
+
+    .faq details {
+      background: var(--surface);
+      border: 1.5px solid var(--outline);
+      border-radius: 20px;
+    }
+
+    .faq summary {
+      cursor: pointer;
+      padding: 16px 20px;
+      color: var(--text);
+      font-size: 1.125rem;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .faq details[open] summary {
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .faq details p {
+      margin: 0;
+      padding: 14px 20px 18px;
+      max-width: 56ch;
+      color: var(--muted);
+      font-size: 1.0625rem;
+      line-height: 1.55;
+    }
+
     @media (min-width: 720px) {
       .page {
         padding-top: 48px;
@@ -479,13 +512,50 @@
             <div class="step-copy">
               <strong>Choose apps for each space</strong>
               <p>
-                Keep personal apps in your main profile and put selected apps in
-                the work profile. Profile apps can be frozen and unfrozen when
-                you want.
+                Tap an app in Personal and choose Add to Second space, or
+                install an APK directly with Second space → Install app in
+                Second space. Apps in Second space also appear in your
+                launcher's Work folder and can be paused or resumed in TwoSpace.
               </p>
             </div>
           </li>
         </ol>
+      </section>
+
+      <section class="section" aria-labelledby="faq-title">
+        <h2 id="faq-title">Common questions</h2>
+        <div class="faq">
+          <details>
+            <summary>The app sits beside my other apps, not in the Work folder</summary>
+            <p>
+              Apps installed from your browser or Files go to Personal. To put
+              an app in Second space, open TwoSpace, tap Second space, then
+              Install app in Second space, pick the APK, and confirm. It is
+              installed into the work profile, so your launcher should show it
+              in its Work folder or Work tab. You can also tap an app in
+              Personal and choose Add to Second space.
+            </p>
+          </details>
+          <details>
+            <summary>My phone says “Check result: Outdated app version”</summary>
+            <p>
+              That message comes from your phone's own installer (for example
+              ColorOS or OPPO), not TwoSpace. If it asks you to confirm, choose
+              Install anyway or “I understand the risks”. If it still refuses
+              because an older copy is already installed, uninstall the old
+              copy from Second space first, then try again.
+            </p>
+          </details>
+          <details>
+            <summary>Google sign-in doesn't show my Google accounts</summary>
+            <p>
+              Android keeps accounts separate for each space. Accounts on your
+              Personal side are not visible inside Second space. Open the app
+              (or Play Store) inside Second space and sign in there to add the
+              account.
+            </p>
+          </details>
+        </div>
       </section>
 
       <aside class="info-banner">
