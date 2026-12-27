@@ -39,6 +39,13 @@ Without JavaScript the button is still a plain link to
 `/releases/latest/download/twospace.apk`. The page makes no requests to
 third-party hosts and never uses `innerHTML` with fetched data.
 
+The page also has a small no-JS FAQ explaining three phone-side behaviours that
+are not TwoSpace bugs: installing an APK from a browser/Files goes to Personal
+(side by side) instead of the Work folder — use **Second space → Install app in
+Second space** in the app; ColorOS/OPPO's installer "Check result: Outdated app
+version" warning is the phone's own scan prompt; and Google accounts are
+separate per Android user, so they must be added/signed in inside Second space.
+
 Each release adds one ~2 MB file to the Pages repo (GitHub Pages soft limit is
 1 GB, roughly 400 releases). Old `twospace-<version>.apk` files stay so cached
 manifests keep working.
